@@ -156,4 +156,26 @@ TEST_F(PartitionUpdateGeneratorAndroidTest, GenerateOperations) {
   CheckPartitionUpdate("system", system_contents, update_list[1]);
 }
 
+
+TEST_F(PartitionUpdateGeneratorAndroidTest, RejectMissingTargetPartition) {
+  SetUpBlockDevice({{"boot_a", std::string(4096, 'b')}});
+
+  std::vector<PartitionUpdate> update_list;
+  EXPECT_FALSE(generator_->GenerateOperationsForPartitionsNotInPayload(
+      0, 1, {}, &update_list));
+  EXPECT_TRUE(update_list.empty());
+}
+
+TEST_F(PartitionUpdateGeneratorAndroidTest, RejectDifferentPartitionSizes) {
+  SetUpBlockDevice({
+      {"boot_a", std::string(4096, 'b')},
+      {"boot_b", std::string(8192, 0)},
+  });
+
+  std::vector<PartitionUpdate> update_list;
+  EXPECT_FALSE(generator_->GenerateOperationsForPartitionsNotInPayload(
+      0, 1, {}, &update_list));
+  EXPECT_TRUE(update_list.empty());
+}
+
 }  // namespace chromeos_update_engine
