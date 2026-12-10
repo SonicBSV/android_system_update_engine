@@ -1178,13 +1178,18 @@ DynamicPartitionControlAndroid::GetPartitionDevice(
            .is_dynamic = false}};
 }
 
-bool DynamicPartitionControlAndroid::IsSuperBlockDevice(
+std::optional<bool> DynamicPartitionControlAndroid::IsSuperBlockDevice(
     const base::FilePath& device_dir,
     uint32_t current_slot,
     const std::string& partition_name_suffix) {
   std::string source_device =
       device_dir.Append(GetSuperPartitionName(current_slot)).value();
   auto source_metadata = LoadMetadataBuilder(source_device, current_slot);
+  if (source_metadata == nullptr) {
+    LOG(ERROR) << "Cannot check super block devices: current slot metadata "
+                  "could not be loaded.";
+    return std::nullopt;
+  }
   return source_metadata->HasBlockDevice(partition_name_suffix);
 }
 
@@ -1209,7 +1214,12 @@ DynamicPartitionControlAndroid::GetDynamicPartitionDevice(
     LOG(INFO) << partition_name_suffix
               << " is not in super partition metadata.";
 
-    if (IsSuperBlockDevice(device_dir, current_slot, partition_name_suffix)) {
+    const auto is_super_block_device =
+        IsSuperBlockDevice(device_dir, current_slot, partition_name_suffix);
+    if (!is_super_block_device.has_value()) {
+      return DynamicPartitionDeviceStatus::ERROR;
+    }
+    if (*is_super_block_device) {
       LOG(ERROR) << "The static partition " << partition_name_suffix
                  << " is a block device for current metadata."
                  << "It cannot be used as a logical partition.";

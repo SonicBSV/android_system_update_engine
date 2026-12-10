@@ -544,6 +544,23 @@ TEST_P(DynamicPartitionControlAndroidTestP,
   EXPECT_EQ(GetDevice(T("bar")), bar_device);
 }
 
+TEST_P(DynamicPartitionControlAndroidTestP,
+       MissingCurrentMetadataDoesNotFallBackToStatic) {
+  EXPECT_CALL(dynamicControl(),
+              LoadMetadataBuilder(GetSuperDevice(source()), source()))
+      .WillOnce(Invoke([](const auto&, auto) {
+        return NewFakeMetadata(PartitionSuffixSizesToManifest({}));
+      }))
+      .WillOnce(Invoke([](const auto&, auto) {
+        return std::unique_ptr<android::fs_mgr::MetadataBuilder>();
+      }));
+  EXPECT_CALL(dynamicControl(), DeviceExists(_)).Times(0);
+
+  std::string device;
+  EXPECT_FALSE(dynamicControl().GetPartitionDevice(
+      "missing", source(), source(), &device));
+}
+
 INSTANTIATE_TEST_CASE_P(DynamicPartitionControlAndroidTest,
                         DynamicPartitionControlAndroidTestP,
                         testing::Values(TestParam{0, 1}, TestParam{1, 0}));

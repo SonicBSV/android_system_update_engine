@@ -18,6 +18,7 @@
 #define UPDATE_ENGINE_AOSP_DYNAMIC_PARTITION_CONTROL_ANDROID_H_
 
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -296,11 +297,12 @@ class DynamicPartitionControlAndroid : public DynamicPartitionControlInterface {
       bool not_in_payload,
       std::string* device);
 
-  // Return true if |partition_name_suffix| is a block device of
-  // super partition metadata slot |slot|.
-  bool IsSuperBlockDevice(const base::FilePath& device_dir,
-                          uint32_t current_slot,
-                          const std::string& partition_name_suffix);
+  // Return whether the partition is a super block device, or std::nullopt
+  // if the current slot metadata could not be read.
+  std::optional<bool> IsSuperBlockDevice(
+      const base::FilePath& device_dir,
+      uint32_t current_slot,
+      const std::string& partition_name_suffix);
 
   // If sideloading a full OTA, delete source partitions from |builder|.
   bool DeleteSourcePartitions(android::fs_mgr::MetadataBuilder* builder,
