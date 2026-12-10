@@ -158,6 +158,24 @@ TEST_F(PayloadSignerTest, VerifySignatureTest) {
   EXPECT_FALSE(payload_verifier->VerifySignature(signature, hash_data_));
 }
 
+TEST_F(PayloadSignerTest, RejectTamperedHashAndEmptySignature) {
+  string signature;
+  SignSampleData(&signature, {GetBuildArtifactsPath(kUnittestPrivateKeyPath)});
+
+  string public_key;
+  ASSERT_TRUE(utils::ReadFile(GetBuildArtifactsPath(kUnittestPublicKeyPath),
+                              &public_key));
+  auto verifier = PayloadVerifier::CreateInstance(public_key);
+  ASSERT_TRUE(verifier != nullptr);
+  ASSERT_TRUE(verifier->VerifySignature(signature, hash_data_));
+
+  auto tampered_hash = hash_data_;
+  ASSERT_FALSE(tampered_hash.empty());
+  tampered_hash[0] ^= 1;
+  EXPECT_FALSE(verifier->VerifySignature(signature, tampered_hash));
+  EXPECT_FALSE(verifier->VerifySignature("", hash_data_));
+}
+
 TEST_F(PayloadSignerTest, SkipMetadataSignatureTest) {
   ScopedTempFile payload_file("payload.XXXXXX");
   PayloadGenerationConfig config;
